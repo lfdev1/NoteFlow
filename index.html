@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteFlow — lfdev</title>
+  <style>
+    :root {
+      --bg-main: #070911;
+      --panel-bg: #101524;
+      --card-bg: #182036;
+      --border: rgba(255, 255, 255, 0.12);
+      --cyan: #38bdf8;
+      --cyan-hover: #0284c7;
+      --purple: #8b5cf6;
+      --green: #10b981;
+      --gold: #fbbf24;
+      --red: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #151d36, var(--bg-main) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      background: rgba(16, 21, 36, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      color: var(--cyan);
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .dev-tag {
+      background: rgba(139, 92, 246, 0.2);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      color: #c4b5fd;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select, input, textarea {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--cyan);
+    }
+
+    .btn {
+      background: var(--cyan-hover);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn:hover {
+      background: #0369a1;
+    }
+
+    .btn-secondary {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .btn-secondary:hover {
+      background: #243050;
+    }
+
+    .container {
+      flex: 1;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Barra de Criação */
+    .composer-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1.5fr 2fr auto auto;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    @media (max-width: 860px) {
+      .composer-card {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Colunas Kanban */
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .board-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .column {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 360px;
+    }
+
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 0.95rem;
+    }
+
+    .col-count {
+      background: var(--card-bg);
+      color: var(--cyan);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .cards-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .note-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.15s, border-color 0.2s;
+    }
+
+    .note-card:hover {
+      border-color: rgba(56, 189, 248, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .note-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .note-top strong {
+      font-size: 0.95rem;
+      line-height: 1.3;
+    }
+
+    .prio-badge {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .prio-high { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .prio-med { background: rgba(251, 191, 36, 0.2); color: #fde68a; }
+    .prio-low { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; }
+
+    .note-body {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .note-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 6px;
+    }
+
+    .move-btns {
+      display: flex;
+      gap: 5px;
+    }
+
+    .mini-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: #fff;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .mini-btn:hover {
+      background: rgba(56, 189, 248, 0.3);
+    }
+
+    .mini-btn.del:hover {
+      background: #dc2626;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 14px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <h1>🗂️ NoteFlow</h1>
+      <span class="dev-tag">lfdev</span>
+    </div>
+
+    <div class="top-actions">
+      <input type="text" id="search-input" placeholder="🔍 Filtrar notas...">
+      <button type="button" id="btn-export" class="btn btn-secondary">💾 Exportar</button>
+      <button type="button" id="btn-import" class="btn btn-secondary">📂 Importar</button>
+      <input type="file" id="file-import" accept=".json" style="display:none;">
+      <select id="lang-select" aria-label="Idioma">
+        <option value="pt-BR">🇧🇷 PT-BR</option>
+        <option value="pt-PT">🇵🇹 PT-PT</option>
+        <option value="en-US">🇺🇸 EN-US</option>
+        <option value="en-GB">🇬🇧 EN-GB</option>
+        <option value="de">🇩🇪 DE</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="container">
+    <form id="note-form" class="composer-card">
+      <input type="text" id="input-title" placeholder="Título da tarefa ou ideia..." required>
+      <input type="text" id="input-desc" placeholder="Detalhes opcionais...">
+      <select id="input-prio" aria-label="Prioridade">
+        <option value="high">🔴 Alta</option>
+        <option value="med" selected>🟡 Média</option>
+        <option value="low">🟢 Baixa</option>
+      </select>
+      <button type="submit" id="btn-add" class="btn">➕ Adicionar</button>
+    </form>
+
+    <section class="board-grid">
+      <div class="column">
+        <div class="col-header">
+          <span id="col-todo-title">📌 A Fazer</span>
+          <span class="col-count" id="count-todo">0</span>
+        </div>
+        <div class="cards-stack" id="list-todo"></div>
+      </div>
+
+      <div class="column">
+        <div class="col-header">
+          <span id="col-doing-title">⚡ Em Andamento</span>
+          <span class="col-count" id="count-doing">0</span>
+        </div>
+        <div class="cards-stack" id="list-doing"></div>
+      </div>
+
+      <div class="column">
+        <div class="col-header">
+          <span id="col-done-title">✅ Concluído</span>
+          <span class="col-count" id="count-done">0</span>
+        </div>
+        <div class="cards-stack" id="list-done"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>lfdev • Kanban &amp; Notes Workspace • 100% Local</span>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'lfdev_noteflow_board_v1';
+
+    const I18N = {
+      'pt-BR': {
+        pageTitle: 'NoteFlow — lfdev',
+        searchPlaceholder: '🔍 Filtrar notas...',
+        exportBtn: '💾 Exportar',
+        importBtn: '📂 Importar',
+        titlePlaceholder: 'Título da tarefa ou ideia...',
+        descPlaceholder: 'Detalhes opcionais...',
+        prioHigh: '🔴 Alta',
+        prioMed: '🟡 Média',
+        prioLow: '🟢 Baixa',
+        badgeHigh: 'Alta',
+        badgeMed: 'Média',
+        badgeLow: 'Baixa',
+        addBtn: '➕ Adicionar',
+        colTodo: '📌 A Fazer',
+        colDoing: '⚡ Em Andamento',
+        colDone: '✅ Concluído'
+      },
+      'pt-PT': {
+        pageTitle: 'NoteFlow — lfdev',
+        searchPlaceholder: '🔍 Filtrar notas...',
+        exportBtn: '💾 Exportar',
+        importBtn: '📂 Importar',
+        titlePlaceholder: 'Título da tarefa ou ideia...',
+        descPlaceholder: 'Detalhes opcionais...',
+        prioHigh: '🔴 Alta',
+        prioMed: '🟡 Média',
+        prioLow: '🟢 Baixa',
+        badgeHigh: 'Alta',
+        badgeMed: 'Média',
+        badgeLow: 'Baixa',
+        addBtn: '➕ Adicionar',
+        colTodo: '📌 Por Fazer',
+        colDoing: '⚡ Em Curso',
+        colDone: '✅ Concluído'
+      },
+      'en-US': {
+        pageTitle: 'NoteFlow — lfdev',
+        searchPlaceholder: '🔍 Filter notes...',
+        exportBtn: '💾 Export',
+        importBtn: '📂 Import',
+        titlePlaceholder: 'Task or idea title...',
+        descPlaceholder: 'Optional details...',
+        prioHigh: '🔴 High',
+        prioMed: '🟡 Medium',
+        prioLow: '🟢 Low',
+        badgeHigh: 'High',
+        badgeMed: 'Med',
+        badgeLow: 'Low',
+        addBtn: '➕ Add',
+        colTodo: '📌 To Do',
+        colDoing: '⚡ In Progress',
+        colDone: '✅ Done'
+      },
+      'en-GB': {
+        pageTitle: 'NoteFlow — lfdev',
+        searchPlaceholder: '🔍 Filter notes...',
+        exportBtn: '💾 Export',
+        importBtn: '📂 Import',
+        titlePlaceholder: 'Task or idea title...',
+        descPlaceholder: 'Optional details...',
+        prioHigh: '🔴 High',
+        prioMed: '🟡 Medium',
+        prioLow: '🟢 Low',
+        badgeHigh: 'High',
+        badgeMed: 'Med',
+        badgeLow: 'Low',
+        addBtn: '➕ Add',
+        colTodo: '📌 To Do',
+        colDoing: '⚡ In Progress',
+        colDone: '✅ Done'
+      },
+      'de': {
+        pageTitle: 'NoteFlow — lfdev',
+        searchPlaceholder: '🔍 Notizen filtern...',
+        exportBtn: '💾 Exportieren',
+        importBtn: '📂 Importieren',
+        titlePlaceholder: 'Aufgaben- oder Ideentitel...',
+        descPlaceholder: 'Optionale Details...',
+        prioHigh: '🔴 Hoch',
+        prioMed: '🟡 Mittel',
+        prioLow: '🟢 Niedrig',
+        badgeHigh: 'Hoch',
+        badgeMed: 'Mittel',
+        badgeLow: 'Niedrig',
+        addBtn: '➕ Hinzufügen',
+        colTodo: '📌 Offen',
+        colDoing: '⚡ In Arbeit',
+        colDone: '✅ Erledigt'
+      }
+    };
+
+    let notes = loadNotes();
+    const langSelect = document.getElementById('lang-select');
+    const searchInput = document.getElementById('search-input');
+
+    function t() {
+      return I18N[langSelect.value] || I18N['pt-BR'];
+    }
+
+    function loadNotes() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        if (Array.isArray(saved) && saved.length > 0) return saved;
+      } catch {}
+      return [
+        {
+          id: '1',
+          title: 'Publicar novo app no GitHub Pages',
+          desc: 'Subir index.html e ativar deploy na branch main.',
+          prio: 'high',
+          status: 'doing'
+        },
+        {
+          id: '2',
+          title: 'Testar layout responsivo no celular',
+          desc: 'Verificar colunas e botões táteis.',
+          prio: 'med',
+          status: 'todo'
+        }
+      ];
+    }
+
+    function saveNotes() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+    }
+
+    function getPriorityLabel(prio) {
+      const lang = t();
+      if (prio === 'high') return lang.badgeHigh;
+      if (prio === 'low') return lang.badgeLow;
+      return lang.badgeMed;
+    }
+
+    function renderBoard() {
+      const term = searchInput.value.trim().toLowerCase();
+      const filtered = term
+        ? notes.filter(n => n.title.toLowerCase().includes(term) || (n.desc && n.desc.toLowerCase().includes(term)))
+        : notes;
+
+      const columns = {
+        todo: document.getElementById('list-todo'),
+        doing: document.getElementById('list-doing'),
+        done: document.getElementById('list-done')
+      };
+
+      Object.values(columns).forEach(el => (el.innerHTML = ''));
+
+      const counts = { todo: 0, doing: 0, done: 0 };
+
+      filtered.forEach(note => {
+        const status = columns[note.status] ? note.status : 'todo';
+        counts[status]++;
+
+        const card = document.createElement('article');
+        card.className = 'note-card';
+        card.innerHTML = `
+          <div class="note-top">
+            <strong>${note.title}</strong>
+            <span class="prio-badge prio-${note.prio}">${getPriorityLabel(note.prio)}</span>
+          </div>
+          ${note.desc ? `<div class="note-body">${note.desc}</div>` : ''}
+          <div class="note-footer">
+            <div class="move-btns">
+              ${status !== 'todo' ? `<button type="button" class="mini-btn" data-move="todo" data-id="${note.id}">◀ Todo</button>` : ''}
+              ${status !== 'doing' ? `<button type="button" class="mini-btn" data-move="doing" data-id="${note.id}">⚡ Doing</button>` : ''}
+              ${status !== 'done' ? `<button type="button" class="mini-btn" data-move="done" data-id="${note.id}">✔ Done</button>` : ''}
+            </div>
+            <button type="button" class="mini-btn del" data-del="${note.id}">🗑️</button>
+          </div>
+        `;
+        columns[status].appendChild(card);
+      });
+
+      document.getElementById('count-todo').textContent = counts.todo;
+      document.getElementById('count-doing').textContent = counts.doing;
+      document.getElementById('count-done').textContent = counts.done;
+
+      document.querySelectorAll('[data-move]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = notes.find(n => n.id === btn.dataset.id);
+          if (target) {
+            target.status = btn.dataset.move;
+            saveNotes();
+            renderBoard();
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          notes = notes.filter(n => n.id !== btn.dataset.del);
+          saveNotes();
+          renderBoard();
+        });
+      });
+    }
+
+    function applyTranslations() {
+      const lang = t();
+      document.documentElement.lang = langSelect.value;
+      document.title = lang.pageTitle;
+      searchInput.placeholder = lang.searchPlaceholder;
+      document.getElementById('btn-export').textContent = lang.exportBtn;
+      document.getElementById('btn-import').textContent = lang.importBtn;
+      document.getElementById('input-title').placeholder = lang.titlePlaceholder;
+      document.getElementById('input-desc').placeholder = lang.descPlaceholder;
+
+      const prioSel = document.getElementById('input-prio');
+      prioSel.options[0].text = lang.prioHigh;
+      prioSel.options[1].text = lang.prioMed;
+      prioSel.options[2].text = lang.prioLow;
+
+      document.getElementById('btn-add').textContent = lang.addBtn;
+      document.getElementById('col-todo-title').textContent = lang.colTodo;
+      document.getElementById('col-doing-title').textContent = lang.colDoing;
+      document.getElementById('col-done-title').textContent = lang.colDone;
+      renderBoard();
+    }
+
+    document.getElementById('note-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleEl = document.getElementById('input-title');
+      const descEl = document.getElementById('input-desc');
+      const prioEl = document.getElementById('input-prio');
+
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      notes.unshift({
+        id: String(Date.now()),
+        title,
+        desc: descEl.value.trim(),
+        prio: prioEl.value,
+        status: 'todo'
+      });
+
+      titleEl.value = '';
+      descEl.value = '';
+      saveNotes();
+      renderBoard();
+    });
+
+    searchInput.addEventListener('input', renderBoard);
+    langSelect.addEventListener('change', applyTranslations);
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(notes, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'lfdev-noteflow.json';
+      a.click();
+    });
+
+    document.getElementById('btn-import').addEventListener('click', () => {
+      document.getElementById('file-import').click();
+    });
+
+    document.getElementById('file-import').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (Array.isArray(imported)) {
+            notes = imported.filter(n => n.id && n.title);
+            saveNotes();
+            renderBoard();
+          }
+        } catch {}
+      };
+      reader.readAsText(file);
+    });
+
+    applyTranslations();
+  </script>
+</body>
+</html>
